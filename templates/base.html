@@ -1,0 +1,65 @@
+{% load static %}<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}IT-қолдау{% endblock %} | Helpdesk</title>
+  <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+  <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
+  <link href="{% static 'css/style.css' %}" rel="stylesheet">
+</head>
+<body class="d-flex flex-column min-vh-100">
+<nav class="navbar navbar-expand-xl navbar-dark bg-brand shadow-sm">
+  <div class="container">
+    <a class="navbar-brand fw-semibold" href="{% url 'tickets:dashboard' %}">
+      <i class="bi bi-headset"></i> IT-қолдау
+    </a>
+    {% if user.is_authenticated %}
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="nav">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item"><a class="nav-link" href="{% url 'tickets:dashboard' %}"><i class="bi bi-speedometer2"></i> Басты бет</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'tickets:list' %}"><i class="bi bi-list-task"></i> {% if is_it %}Барлық өтінімдер{% else %}Менің өтінімдерім{% endif %}</a></li>
+        {% if is_it %}
+        <li class="nav-item"><a class="nav-link" href="{% url 'tickets:list' %}?assigned=me&status=open"><i class="bi bi-person-check"></i> Маған тағайындалған</a></li>
+        {% endif %}
+        {% if is_mgr %}
+        <li class="nav-item"><a class="nav-link" href="{% url 'accounts:user_list' %}"><i class="bi bi-people"></i> Пайдаланушылар</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}"><i class="bi bi-gear"></i> Admin</a></li>
+        {% endif %}
+      </ul>
+      <a href="{% url 'tickets:create' %}" class="btn btn-light btn-sm me-xl-3 my-2 my-xl-0"><i class="bi bi-plus-lg"></i> Жаңа өтінім</a>
+      <span class="navbar-text text-white-50 small me-3">
+        <i class="bi bi-person-circle"></i> {{ user.get_full_name|default:user.username }}
+        <span class="badge bg-light text-dark">{{ user.profile.get_role_display }}</span>
+      </span>
+      <form method="post" action="{% url 'logout' %}" class="d-inline">{% csrf_token %}
+        <button class="btn btn-outline-light btn-sm"><i class="bi bi-box-arrow-right"></i> Шығу</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</nav>
+
+<main class="container py-4 flex-grow-1">
+  {% for message in messages %}
+  <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+    {% if message.tags == 'danger' %}<i class="bi bi-exclamation-triangle-fill"></i>{% elif message.tags == 'success' %}<i class="bi bi-check-circle-fill"></i>{% endif %}
+    {{ message }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="py-3 bg-light border-top small text-muted">
+  <div class="container d-flex justify-content-between flex-wrap">
+    <span>IT-қолдау өтінімдері &copy; 2026</span>
+    <span>Django жобасы - Веб жобаларды жобалау және әзірлеу</span>
+  </div>
+</footer>
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load ticket_tags %}
+{% block title %}{{ ticket.number }}{% endblock %}
+{% block content %}
+<a href="{% url 'tickets:list' %}" class="small"><i class="bi bi-arrow-left"></i> Тізімге қайту</a>
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mt-2 mb-3">
+  <div>
+    <h3 class="mb-1">{{ ticket.number }} · {{ ticket.title }}</h3>
+    <span class="badge bg-{{ ticket.status|status_color }}">{{ ticket.get_status_display }}</span>
+    <span class="badge bg-{{ ticket.priority|priority_color }}">{{ ticket.get_priority_display }}</span>
+    <span class="badge bg-light text-dark border">{{ ticket.category }}</span>
+    {% if ticket.is_overdue %}<span class="badge bg-danger"><i class="bi bi-alarm"></i> Мерзімі өтті</span>{% endif %}
+    {% if ticket.is_archived %}<span class="badge bg-dark">Архив</span>{% endif %}
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    {% if can_edit %}<a href="{% url 'tickets:edit' ticket.pk %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil"></i> Өңдеу</a>{% endif %}
+    {% if can_cancel %}
+      <form method="post" action="{% url 'tickets:cancel' ticket.pk %}" onsubmit="return confirm('Өтінімнің күшін жоясыз ба?')">{% csrf_token %}
+        <button class="btn btn-outline-danger btn-sm"><i class="bi bi-x-circle"></i> Күшін жою</button></form>
+    {% endif %}
+    {% if is_it and ticket.is_open and ticket.assigned_to != user %}
+      <form method="post" action="{% url 'tickets:take' ticket.pk %}">{% csrf_token %}
+        <button class="btn btn-primary btn-sm"><i class="bi bi-hand-index"></i> Өзіме алу</button></form>
+    {% endif %}
+    {% if is_mgr and not ticket.is_open %}
+      <form method="post" action="{% url 'tickets:archive' ticket.pk %}">{% csrf_token %}
+        <button class="btn btn-outline-dark btn-sm"><i class="bi bi-archive"></i> {% if ticket.is_archived %}Архивтен қайтару{% else %}Архивке жіберу{% endif %}</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card shadow-sm mb-3"><div class="card-body">
+      <h6 class="text-muted">Мәселенің сипаттамасы</h6>
+      <p style="white-space:pre-line">{{ ticket.description }}</p>
+    </div></div>
+
+    {% if ticket.status == 'closed' %}
+    <div class="card border-success shadow-sm mb-3"><div class="card-body">
+      <h6 class="text-success"><i class="bi bi-check2-circle"></i> Шешім ({{ ticket.assigned_to|fullname }}, {{ ticket.closed_at|date:"d.m.Y H:i" }})</h6>
+      <p style="white-space:pre-line" class="mb-2">{{ ticket.resolution }}</p>
+      {% if ticket.rating %}<div>Қызмет бағасы: <span class="rating fs-5">{{ ticket.rating|stars }}</span></div>{% endif %}
+      {% if is_owner %}
+      <hr>
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        {% if not ticket.rating %}
+        <form method="post" action="{% url 'tickets:rate' ticket.pk %}" class="d-flex gap-2">{% csrf_token %}
+          {{ rating_form.rating }}<button class="btn btn-success btn-sm text-nowrap">Бағалау</button></form>
+        {% endif %}
+        <form method="post" action="{% url 'tickets:reopen' ticket.pk %}">{% csrf_token %}
+          <button class="btn btn-outline-warning btn-sm">Мәселе шешілмеді - қайта ашу</button></form>
+      </div>
+      {% endif %}
+    </div></div>
+    {% endif %}
+
+    {% if close_form %}
+    <div class="card border-success shadow-sm mb-3"><div class="card-header bg-success-subtle fw-semibold">
+      <i class="bi bi-check2-square"></i> Өтінімді жабу</div>
+      <div class="card-body">
+        <p class="small text-muted mb-2">Ереже: өтінімді тек <b>жауапты маман</b> ({{ ticket.assigned_to|fullname }}) жаба алады және <b>шешім сипаттамасы</b> міндетті.</p>
+        <form method="post" action="{% url 'tickets:close' ticket.pk %}">{% csrf_token %}
+          {{ close_form.resolution }}
+          <button class="btn btn-success mt-2"><i class="bi bi-lock"></i> Жабу</button>
+        </form>
+      </div></div>
+    {% endif %}
+
+    <div class="card shadow-sm" id="comments"><div class="card-header bg-white fw-semibold"><i class="bi bi-chat-dots"></i> Хат алмасу</div>
+      <div class="card-body">
+        {% for c in comments %}
+          <div class="comment p-2 ps-3 mb-2 {% if c.is_internal %}internal{% elif c.author.profile.is_it_staff %}staff{% endif %}">
+            <div class="small text-muted"><b>{{ c.author|fullname }}</b> · {{ c.author.profile.get_role_display }} · {{ c.created_at|date:"d.m.Y H:i" }}
+              {% if c.is_internal %}<span class="badge bg-warning text-dark">ішкі</span>{% endif %}</div>
+            <div style="white-space:pre-line">{{ c.text }}</div>
+          </div>
+        {% empty %}<p class="text-muted small">Хабарлама жоқ.</p>{% endfor %}
+        {% if ticket.status != 'cancelled' %}
+        <form method="post" action="{% url 'tickets:comment' ticket.pk %}" class="mt-3">{% csrf_token %}
+          {{ comment_form.text }}
+          <div class="d-flex justify-content-between align-items-center mt-2">
+            {% if comment_form.is_internal %}<div class="form-check small">{{ comment_form.is_internal }} <label class="form-check-label" for="id_is_internal">Ішкі ескертпе (қызметкер көрмейді)</label></div>{% else %}<span></span>{% endif %}
+            <button class="btn btn-primary btn-sm"><i class="bi bi-send"></i> Жіберу</button>
+          </div>
+        </form>
+        {% endif %}
+      </div></div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow-sm mb-3"><div class="card-body small">
+      <dl class="row mb-0">
+        <dt class="col-5">Өтінім берген</dt><dd class="col-7">{{ ticket.created_by|fullname }}<br><span class="text-muted">{{ ticket.created_by.profile.department|default:"" }}</span></dd>
+        <dt class="col-5">Орналасуы</dt><dd class="col-7">{{ ticket.location|default:"-" }}</dd>
+        <dt class="col-5">Жауапты</dt><dd class="col-7">{{ ticket.assigned_to|fullname }}</dd>
+        <dt class="col-5">Құрылды</dt><dd class="col-7">{{ ticket.created_at|date:"d.m.Y H:i" }}</dd>
+        <dt class="col-5">Мерзімі (SLA)</dt><dd class="col-7 {% if ticket.is_overdue %}text-danger fw-bold{% endif %}">{{ ticket.due_at|date:"d.m.Y H:i" }}</dd>
+        <dt class="col-5">Жаңартылды</dt><dd class="col-7">{{ ticket.updated_at|date:"d.m.Y H:i" }}</dd>
+      </dl>
+    </div></div>
+
+    {% if manage_form %}
+    <div class="card shadow-sm mb-3 border-primary"><div class="card-header bg-primary-subtle fw-semibold"><i class="bi bi-sliders"></i> Басқару (IT маманы)</div>
+      <div class="card-body">
+        <form method="post" action="{% url 'tickets:manage' ticket.pk %}">{% csrf_token %}
+          {% for f in manage_form %}<div class="mb-2"><label class="form-label small mb-0">{{ f.label }}</label>{{ f }}</div>{% endfor %}
+          <button class="btn btn-primary btn-sm w-100 mt-1">Сақтау</button>
+        </form>
+      </div></div>
+    {% endif %}
+
+    <div class="card shadow-sm"><div class="card-header bg-white fw-semibold"><i class="bi bi-clock-history"></i> Өзгерістер тарихы</div>
+      <div class="card-body"><ul class="timeline mb-0">
+        {% for h in history %}<li><span class="text-muted">{{ h.created_at|date:"d.m H:i" }}</span> · {{ h.user|fullname }}<br>{{ h.action }}</li>
+        {% empty %}<li>Тарих жоқ</li>{% endfor %}
+      </ul></div></div>
+  </div>
+</div>
+{% endblock %}

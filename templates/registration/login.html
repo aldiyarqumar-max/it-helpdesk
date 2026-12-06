@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Кіру{% endblock %}
+{% block content %}
+<div class="card shadow-sm mx-auto auth-card mt-4">
+  <div class="card-body p-4">
+    <h4 class="mb-1"><i class="bi bi-headset text-primary"></i> Жүйеге кіру</h4>
+    <p class="text-muted small">IT-қолдау өтінімдерін тіркеу жүйесі</p>
+    {% if form.errors %}
+    <div class="alert alert-danger py-2">Логин немесе құпиясөз қате. Қайта тексеріңіз.</div>
+    {% endif %}
+    <form method="post">{% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label" for="id_username">Логин</label>
+        <input type="text" name="username" id="id_username" class="form-control" required autofocus value="{{ form.username.value|default:'' }}">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="id_password">Құпиясөз</label>
+        <input type="password" name="password" id="id_password" class="form-control" required>
+      </div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn btn-brand w-100">Кіру</button>
+    </form>
+    <hr>
+    <p class="small mb-0 text-center">Аккаунт жоқ па? <a href="{% url 'accounts:register' %}">Тіркелу (қызметкер)</a></p>
+  </div>
+</div>
+{% endblock %}

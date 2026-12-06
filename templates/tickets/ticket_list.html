@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load ticket_tags %}
+{% block title %}Өтінімдер{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h3 class="mb-0">{% if is_it %}Өтінімдер{% else %}Менің өтінімдерім{% endif %} <span class="badge bg-secondary fs-6">{{ total }}</span></h3>
+  <div class="d-flex gap-2">
+    {% if is_mgr %}<a class="btn btn-outline-success" href="{% url 'tickets:export' %}?{{ querystring }}"><i class="bi bi-file-earmark-spreadsheet"></i> CSV</a>{% endif %}
+    <a href="{% url 'tickets:create' %}" class="btn btn-brand"><i class="bi bi-plus-lg"></i> Жаңа өтінім</a>
+  </div>
+</div>
+
+<form method="get" class="card card-body shadow-sm mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-lg-3">{{ form.q.label_tag }}{{ form.q }}</div>
+    <div class="col-6 col-lg-2">{{ form.status.label_tag }}{{ form.status }}</div>
+    <div class="col-6 col-lg-2">{{ form.priority.label_tag }}{{ form.priority }}</div>
+    <div class="col-6 col-lg-2">{{ form.category.label_tag }}{{ form.category }}</div>
+    {% if is_it %}<div class="col-6 col-lg-2">{{ form.assigned.label_tag }}{{ form.assigned }}</div>{% endif %}
+    <div class="col-12 col-lg-1 d-grid"><button class="btn btn-primary"><i class="bi bi-funnel"></i></button></div>
+  </div>
+  <div class="d-flex gap-3 mt-2 small">
+    {% if is_it %}<div class="form-check">{{ form.overdue }} <label class="form-check-label" for="id_overdue">{{ form.overdue.label }}</label></div>{% endif %}
+    <div class="form-check">{{ form.archived }} <label class="form-check-label" for="id_archived">{{ form.archived.label }}</label></div>
+    <a href="{% url 'tickets:list' %}" class="ms-auto">Сүзгіні тазалау</a>
+  </div>
+</form>
+
+<div class="card shadow-sm"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+  <thead class="table-light"><tr>
+    <th>№</th><th>Тақырыбы</th><th class="d-none d-md-table-cell">Санат</th><th>Басымдық</th><th>Күйі</th>
+    {% if is_it %}<th class="d-none d-lg-table-cell">Өтінім берген</th>{% endif %}
+    <th class="d-none d-lg-table-cell">Жауапты</th><th class="d-none d-md-table-cell">Мерзімі</th>
+  </tr></thead>
+  <tbody>
+  {% for t in page %}
+    <tr class="ticket-row{% if t.is_overdue %} overdue{% endif %}" onclick="location.href='{{ t.get_absolute_url }}'" style="cursor:pointer">
+      <td class="fw-semibold text-nowrap">{{ t.number }}</td>
+      <td>{{ t.title|truncatechars:55 }}{% if t.is_archived %} <span class="badge bg-dark">архив</span>{% endif %}</td>
+      <td class="d-none d-md-table-cell">{{ t.category }}</td>
+      <td><span class="badge bg-{{ t.priority|priority_color }}">{{ t.get_priority_display }}</span></td>
+      <td><span class="badge bg-{{ t.status|status_color }}">{{ t.get_status_display }}</span></td>
+      {% if is_it %}<td class="d-none d-lg-table-cell">{{ t.created_by|fullname }}</td>{% endif %}
+      <td class="d-none d-lg-table-cell">{{ t.assigned_to|fullname }}</td>
+      <td class="d-none d-md-table-cell small text-nowrap {% if t.is_overdue %}text-danger fw-bold{% endif %}">
+        {% if t.is_open %}{{ t.due_at|date:"d.m H:i" }}{% else %}-{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="8" class="text-center text-muted py-5"><i class="bi bi-inbox fs-2 d-block"></i>Өтінім табылмады</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+
+{% if page.paginator.num_pages > 1 %}
+<nav class="mt-3"><ul class="pagination justify-content-center">
+  {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?{{ querystring }}&page={{ page.previous_page_number }}">&laquo;</a></li>{% endif %}
+  {% for n in page.paginator.page_range %}
+  <li class="page-item {% if n == page.number %}active{% endif %}"><a class="page-link" href="?{{ querystring }}&page={{ n }}">{{ n }}</a></li>
+  {% endfor %}
+  {% if page.has_next %}<li class="page-item"><a class="page-link" href="?{{ querystring }}&page={{ page.next_page_number }}">&raquo;</a></li>{% endif %}
+</ul></nav>
+{% endif %}
+{% endblock %}

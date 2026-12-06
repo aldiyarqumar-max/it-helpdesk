@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Пайдаланушылар{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <h3 class="mb-0">Пайдаланушылар және рөлдер</h3>
+  <form class="d-flex gap-2" method="get">
+    <input class="form-control" name="q" value="{{ q }}" placeholder="Логин, аты-жөні...">
+    <button class="btn btn-outline-primary"><i class="bi bi-search"></i></button>
+  </form>
+</div>
+<div class="card shadow-sm"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+  <thead class="table-light"><tr><th>Логин</th><th>Аты-жөні</th><th>Бөлімі</th><th>Рөлі</th><th></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+    <tr>
+      <td>{{ u.username }}</td>
+      <td>{{ u.get_full_name|default:"-" }}</td>
+      <td>{{ u.profile.department|default:"-" }}</td>
+      <td><span class="badge {% if u.profile.role == 'manager' %}bg-danger{% elif u.profile.role == 'specialist' %}bg-primary{% else %}bg-secondary{% endif %}">{{ u.profile.get_role_display }}</span></td>
+      <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'accounts:user_role_edit' u.pk %}"><i class="bi bi-pencil"></i> Рөл</a></td>
+    </tr>
+  {% empty %}<tr><td colspan="5" class="text-center text-muted py-4">Пайдаланушы табылмады</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}

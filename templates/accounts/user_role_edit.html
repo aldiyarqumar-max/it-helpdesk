@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Рөлді өзгерту{% endblock %}
+{% block content %}
+<div class="card shadow-sm mx-auto" style="max-width:520px">
+  <div class="card-body p-4">
+    <h4>{{ target.get_full_name|default:target.username }} - рөл</h4>
+    <form method="post">{% csrf_token %}
+      {% include "_form_fields.html" %}
+      <button class="btn btn-brand">Сақтау</button>
+      <a href="{% url 'accounts:user_list' %}" class="btn btn-link">Артқа</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

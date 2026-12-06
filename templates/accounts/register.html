@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Тіркелу{% endblock %}
+{% block content %}
+<div class="card shadow-sm mx-auto auth-card mt-2" style="max-width:560px">
+  <div class="card-body p-4">
+    <h4>Қызметкер ретінде тіркелу</h4>
+    <p class="text-muted small">IT маманы рөлін тек IT бөлім басшысы береді.</p>
+    <form method="post" novalidate>{% csrf_token %}
+      {% include "_form_fields.html" %}
+      <button class="btn btn-brand w-100">Тіркелу</button>
+    </form>
+    <p class="small mt-3 mb-0 text-center">Аккаунт бар ма? <a href="{% url 'login' %}">Кіру</a></p>
+  </div>
+</div>
+{% endblock %}

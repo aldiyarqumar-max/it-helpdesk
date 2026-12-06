@@ -1,0 +1,21 @@
+:root { --brand: #1f4e79; }
+.bg-brand { background: linear-gradient(90deg, #1f4e79, #2e75b6); }
+.btn-brand { background: var(--brand); color: #fff; }
+.btn-brand:hover { background: #163a5a; color: #fff; }
+.stat-card { border: 0; border-left: 4px solid var(--brand); }
+.stat-card .num { font-size: 2rem; font-weight: 700; line-height: 1; }
+.stat-card.danger { border-left-color: #dc3545; }
+.stat-card.warning { border-left-color: #ffc107; }
+.stat-card.success { border-left-color: #198754; }
+.ticket-row.overdue td:first-child { border-left: 4px solid #dc3545; }
+.comment { border-left: 3px solid #dee2e6; }
+.comment.internal { border-left-color: #ffc107; background: #fffbea; }
+.comment.staff { border-left-color: #2e75b6; }
+.timeline { list-style: none; padding-left: 0; font-size: .875rem; }
+.timeline li { border-left: 2px solid #dee2e6; padding: 0 0 .6rem .8rem; position: relative; }
+.timeline li::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #2e75b6;
+  position: absolute; left: -5.5px; top: 5px; }
+.auth-card { max-width: 440px; }
+.rating { color: #f5a623; letter-spacing: 1px; }
+@media (max-width: 576px) { .stat-card .num { font-size: 1.5rem; } }
+.navbar .nav-link, .navbar .btn, .navbar-text { white-space: nowrap; }

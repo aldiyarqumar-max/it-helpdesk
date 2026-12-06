@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: it-helpdesk
+    runtime: python
+    plan: free
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn config.wsgi:application"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEMO_PASSWORD
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: it-helpdesk-db
+          property: connectionString
+
+databases:
+  - name: it-helpdesk-db
+    plan: free

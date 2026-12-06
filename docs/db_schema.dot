@@ -1,0 +1,69 @@
+digraph G {
+  graph [rankdir=LR, fontname="Helvetica", bgcolor="white", pad=0.3, nodesep=0.5, ranksep=1.0, label="IT-қолдау өтінімдері - деректер қорының сызбасы", labelloc=t, fontsize=20];
+  node [shape=plaintext, fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=10, color="#555555"];
+
+  User [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+  <TR><TD BGCOLOR="#1f4e79"><FONT COLOR="white"><B>auth_user</B> (Django)</FONT></TD></TR>
+  <TR><TD ALIGN="LEFT"><U>id</U> PK</TD></TR><TR><TD ALIGN="LEFT">username</TD></TR>
+  <TR><TD ALIGN="LEFT">first_name, last_name</TD></TR><TR><TD ALIGN="LEFT">email, password</TD></TR>
+  <TR><TD ALIGN="LEFT">is_staff, is_superuser</TD></TR></TABLE>>];
+
+  Department [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+  <TR><TD BGCOLOR="#2e75b6"><FONT COLOR="white"><B>Department</B> (бөлім)</FONT></TD></TR>
+  <TR><TD ALIGN="LEFT"><U>id</U> PK</TD></TR><TR><TD ALIGN="LEFT">name (unique)</TD></TR>
+  <TR><TD ALIGN="LEFT">floor</TD></TR></TABLE>>];
+
+  Profile [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+  <TR><TD BGCOLOR="#2e75b6"><FONT COLOR="white"><B>Profile</B> (профиль, рөл)</FONT></TD></TR>
+  <TR><TD ALIGN="LEFT"><U>id</U> PK</TD></TR>
+  <TR><TD ALIGN="LEFT">user_id → User (OneToOne)</TD></TR>
+  <TR><TD ALIGN="LEFT">role: employee / specialist / manager</TD></TR>
+  <TR><TD ALIGN="LEFT">department_id → Department (FK)</TD></TR>
+  <TR><TD ALIGN="LEFT">phone</TD></TR></TABLE>>];
+
+  Category [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+  <TR><TD BGCOLOR="#548235"><FONT COLOR="white"><B>Category</B> (санат)</FONT></TD></TR>
+  <TR><TD ALIGN="LEFT"><U>id</U> PK</TD></TR><TR><TD ALIGN="LEFT">name (unique)</TD></TR>
+  <TR><TD ALIGN="LEFT">description</TD></TR>
+  <TR><TD ALIGN="LEFT">default_assignee_id → User (FK)</TD></TR>
+  <TR><TD ALIGN="LEFT">is_active</TD></TR></TABLE>>];
+
+  Ticket [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+  <TR><TD BGCOLOR="#c55a11"><FONT COLOR="white"><B>Ticket</B> (өтінім)</FONT></TD></TR>
+  <TR><TD ALIGN="LEFT"><U>id</U> PK</TD></TR>
+  <TR><TD ALIGN="LEFT">title, description, location</TD></TR>
+  <TR><TD ALIGN="LEFT">category_id → Category (FK)</TD></TR>
+  <TR><TD ALIGN="LEFT">priority: low/medium/high/critical</TD></TR>
+  <TR><TD ALIGN="LEFT">status: new/in_progress/waiting/closed/cancelled</TD></TR>
+  <TR><TD ALIGN="LEFT">created_by_id → User (FK)</TD></TR>
+  <TR><TD ALIGN="LEFT">assigned_to_id → User (FK, null)</TD></TR>
+  <TR><TD ALIGN="LEFT" BGCOLOR="#fff2cc"><B>resolution</B> (жабу үшін міндетті)</TD></TR>
+  <TR><TD ALIGN="LEFT">rating (1-5), is_archived</TD></TR>
+  <TR><TD ALIGN="LEFT">created_at, updated_at, due_at, closed_at</TD></TR></TABLE>>];
+
+  Comment [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+  <TR><TD BGCOLOR="#7030a0"><FONT COLOR="white"><B>Comment</B> (түсініктеме)</FONT></TD></TR>
+  <TR><TD ALIGN="LEFT"><U>id</U> PK</TD></TR>
+  <TR><TD ALIGN="LEFT">ticket_id → Ticket (FK)</TD></TR>
+  <TR><TD ALIGN="LEFT">author_id → User (FK)</TD></TR>
+  <TR><TD ALIGN="LEFT">text, is_internal, created_at</TD></TR></TABLE>>];
+
+  History [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+  <TR><TD BGCOLOR="#7030a0"><FONT COLOR="white"><B>TicketHistory</B> (тарих)</FONT></TD></TR>
+  <TR><TD ALIGN="LEFT"><U>id</U> PK</TD></TR>
+  <TR><TD ALIGN="LEFT">ticket_id → Ticket (FK)</TD></TR>
+  <TR><TD ALIGN="LEFT">user_id → User (FK)</TD></TR>
+  <TR><TD ALIGN="LEFT">action, created_at</TD></TR></TABLE>>];
+
+  Profile -> User [label="1 : 1", arrowhead=none, penwidth=2];
+  Profile -> Department [label="N : 1"];
+  Category -> User [label="N : 1\nәдепкі маман", style=dashed];
+  Ticket -> Category [label="N : 1"];
+  Ticket -> User [label="N : 1\ncreated_by"];
+  Ticket -> User [label="N : 1\nassigned_to"];
+  Comment -> Ticket [label="N : 1"];
+  Comment -> User [label="N : 1"];
+  History -> Ticket [label="N : 1"];
+  History -> User [label="N : 1", style=dashed];
+}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load ticket_tags %}
+{% block title %}Басты бет{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <h3 class="mb-0">Сәлем, {{ user.first_name|default:user.username }}!</h3>
+    <span class="text-muted small">{{ user.profile.get_role_display }}{% if user.profile.department %} · {{ user.profile.department }}{% endif %}</span>
+  </div>
+  <a href="{% url 'tickets:create' %}" class="btn btn-brand"><i class="bi bi-plus-lg"></i> Мәселені тіркеу</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><a class="text-decoration-none" href="{% url 'tickets:list' %}?status=open">
+    <div class="card stat-card shadow-sm"><div class="card-body"><div class="text-muted small">Ашық өтінімдер</div><div class="num text-dark">{{ stats.open }}</div></div></div></a></div>
+  {% if is_it %}
+  <div class="col-6 col-md-3"><a class="text-decoration-none" href="{% url 'tickets:list' %}?assigned=none&status=open">
+    <div class="card stat-card warning shadow-sm"><div class="card-body"><div class="text-muted small">Тағайындалмаған</div><div class="num text-dark">{{ stats.unassigned }}</div></div></div></a></div>
+  <div class="col-6 col-md-3"><a class="text-decoration-none" href="{% url 'tickets:list' %}?overdue=on">
+    <div class="card stat-card danger shadow-sm"><div class="card-body"><div class="text-muted small">Мерзімі өткен (SLA)</div><div class="num text-danger">{{ stats.overdue }}</div></div></div></a></div>
+  <div class="col-6 col-md-3"><a class="text-decoration-none" href="{% url 'tickets:list' %}?assigned=me&status=open">
+    <div class="card stat-card success shadow-sm"><div class="card-body"><div class="text-muted small">Маған тағайындалған</div><div class="num text-dark">{{ stats.mine }}</div></div></div></a></div>
+  {% else %}
+  <div class="col-6 col-md-3"><div class="card stat-card warning shadow-sm"><div class="card-body"><div class="text-muted small">Жаңа (қаралмаған)</div><div class="num">{{ stats.new }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card success shadow-sm"><div class="card-body"><div class="text-muted small">Шешілген</div><div class="num">{{ stats.closed }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card shadow-sm"><div class="card-body"><div class="text-muted small">Барлығы</div><div class="num">{{ stats.total }}</div></div></div></div>
+  {% endif %}
+</div>
+
+{% if is_it %}
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100"><div class="card-header bg-white fw-semibold"><i class="bi bi-person-check"></i> Менің кезегім (мерзімі бойынша)</div>
+      <ul class="list-group list-group-flush">
+      {% for t in my_queue %}
+        <a href="{{ t.get_absolute_url }}" class="list-group-item list-group-item-action d-flex justify-content-between">
+          <span><b>{{ t.number }}</b> {{ t.title|truncatechars:40 }}</span>
+          <span><span class="badge bg-{{ t.priority|priority_color }}">{{ t.get_priority_display }}</span>
+          {% if t.is_overdue %}<span class="badge bg-danger">мерзімі өтті</span>{% endif %}</span>
+        </a>
+      {% empty %}<li class="list-group-item text-muted">Сізге тағайындалған ашық өтінім жоқ</li>{% endfor %}
+      </ul></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100"><div class="card-header bg-white fw-semibold"><i class="bi bi-inbox"></i> Тағайындалмаған өтінімдер</div>
+      <ul class="list-group list-group-flush">
+      {% for t in urgent %}
+        <a href="{{ t.get_absolute_url }}" class="list-group-item list-group-item-action d-flex justify-content-between">
+          <span><b>{{ t.number }}</b> {{ t.title|truncatechars:40 }}</span>
+          <span class="badge bg-{{ t.priority|priority_color }}">{{ t.get_priority_display }}</span>
+        </a>
+      {% empty %}<li class="list-group-item text-muted">Барлық өтінім бөлінген</li>{% endfor %}
+      </ul></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100"><div class="card-header bg-white fw-semibold"><i class="bi bi-bar-chart"></i> Санаттар бойынша ашық өтінімдер</div>
+      <div class="card-body">
+      {% for c in by_category %}
+        <div class="d-flex justify-content-between small"><span>{{ c.name }}</span><span>{{ c.n }}</span></div>
+        <div class="progress mb-2" style="height:8px"><div class="progress-bar" style="width: {% widthratio c.n stats.open 100 %}%"></div></div>
+      {% empty %}<span class="text-muted">Ашық өтінім жоқ</span>{% endfor %}
+      </div></div>
+  </div>
+  {% if is_mgr %}
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100"><div class="card-header bg-white fw-semibold d-flex justify-content-between">
+      <span><i class="bi bi-people"></i> Мамандардың жүктемесі</span>
+      <span class="small text-muted">Орташа баға: <span class="rating">{{ stats.avg_rating|floatformat:1|default:"-" }}</span></span></div>
+      <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+        <thead class="table-light"><tr><th>Маман</th><th>Ашық</th><th>Мерзімі өткен</th><th>Жабылған</th><th>Баға</th></tr></thead>
+        <tbody>{% for s in workload %}
+          <tr><td>{{ s|fullname }}</td><td>{{ s.open_n }}</td>
+            <td>{% if s.overdue_n %}<span class="text-danger fw-bold">{{ s.overdue_n }}</span>{% else %}0{% endif %}</td>
+            <td>{{ s.closed_n }}</td><td>{{ s.rating|floatformat:1|default:"-" }}</td></tr>
+        {% endfor %}</tbody></table></div></div>
+  </div>
+  {% endif %}
+</div>
+{% else %}
+<div class="card shadow-sm"><div class="card-header bg-white fw-semibold">Соңғы өтінімдерім</div>
+  <ul class="list-group list-group-flush">
+  {% for t in recent %}
+    <a href="{{ t.get_absolute_url }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+      <span><b>{{ t.number }}</b> {{ t.title }}<br><small class="text-muted">{{ t.created_at|date:"d.m.Y H:i" }} · {{ t.category }}</small></span>
+      <span class="badge bg-{{ t.status|status_color }}">{{ t.get_status_display }}</span>
+    </a>
+  {% empty %}
+    <li class="list-group-item text-center py-4 text-muted">Әзірге өтінім жоқ. Компьютер, принтер, желі мәселесі болса - <a href="{% url 'tickets:create' %}">өтінім жіберіңіз</a>.</li>
+  {% endfor %}
+  </ul></div>
+{% endif %}
+{% endblock %}
