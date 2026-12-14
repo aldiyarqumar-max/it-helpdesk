@@ -4,10 +4,13 @@
 Қате әрекет кезінде ValidationError көтеріледі, ал view оны пайдаланушыға
 түсінікті хабарлама ретінде көрсетеді.
 """
+from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Count, Q
 from django.utils import timezone
 
+from accounts.models import Profile
 from accounts.utils import is_it_staff, is_manager
 
 from .models import Ticket, TicketHistory
@@ -19,18 +22,41 @@ def log(ticket, user, action):
     TicketHistory.objects.create(ticket=ticket, user=user, action=action)
 
 
+def pick_assignee(category):
+    """Жаңа өтінімге жауапты маманды автоматты таңдайды.
+
+    1) Санаттың әдепкі маманы бар болса, соған беріледі.
+    2) Жоқ болса, ашық өтінімі ең аз IT маманына беріледі (жүктеме теңестіру).
+    Мамандар болмаса, None қайтарады (өтінім «Тағайындалмаған» болып қалады).
+    """
+    default = category.default_assignee
+    if default and default.is_active and default.profile.is_it_staff:
+        return default, "санаттың әдепкі маманы"
+    specialists = (
+        User.objects.filter(is_active=True, profile__role=Profile.Role.SPECIALIST)
+        .annotate(open_count=Count(
+            "assigned_tickets",
+            filter=Q(assigned_tickets__status__in=Ticket.OPEN_STATUSES),
+        ))
+        .order_by("open_count", "id")
+    )
+    chosen = specialists.first()
+    if chosen:
+        return chosen, f"ең аз жүктемелі маман (ашық өтінім: {chosen.open_count})"
+    return None, ""
+
+
 @transaction.atomic
 def create_ticket(form, user):
     ticket = form.save(commit=False)
     ticket.created_by = user
     ticket.status = Ticket.Status.NEW
-    # Қосымша идея: санаттың әдепкі маманына автоматты тағайындау
-    if ticket.category.default_assignee_id:
-        ticket.assigned_to = ticket.category.default_assignee
+    assignee, reason = pick_assignee(ticket.category)
+    ticket.assigned_to = assignee
     ticket.save()
     log(ticket, user, "Өтінім құрылды")
-    if ticket.assigned_to:
-        log(ticket, None, f"Автоматты тағайындалды: {display(ticket.assigned_to)}")
+    if assignee:
+        log(ticket, None, f"Автоматты тағайындалды: {display(assignee)} ({reason})")
     return ticket
 
 

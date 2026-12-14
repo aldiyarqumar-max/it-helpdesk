@@ -120,3 +120,35 @@ class CrudTests(BaseSetup):
         self.assertContains(r, self.ticket.number)
         r = self.client.get(reverse("tickets:list"), {"q": "жоқ-сөз"})
         self.assertNotContains(r, self.ticket.number)
+
+
+class AutoAssignTests(BaseSetup):
+    """Жаңа өтінім келгенде жауапты маман автоматты тағайындалады."""
+
+    def create(self, category=None):
+        self.client.force_login(self.emp)
+        return self.client.post(reverse("tickets:create"), {
+            "title": "Желі жоқ", "description": "Кабинетте интернет жоқ, кабель тексеріңіз",
+            "category": (category or self.cat).pk, "priority": "medium", "location": "204",
+        }, follow=True)
+
+    def test_default_assignee_of_category(self):
+        self.cat.default_assignee = self.it2
+        self.cat.save()
+        r = self.create()
+        t = Ticket.objects.latest("id")
+        self.assertEqual(t.assigned_to, self.it2)
+        self.assertContains(r, "маманға тағайындалды")
+
+    def test_least_loaded_specialist(self):
+        # it1-де 2 ашық өтінім бар, it2-де 0 - жаңасы it2-ге түседі
+        for _ in range(2):
+            Ticket.objects.create(title="a", description="b" * 12, category=self.cat,
+                                  created_by=self.emp, assigned_to=self.it1)
+        self.create()
+        self.assertEqual(Ticket.objects.latest("id").assigned_to, self.it2)
+
+    def test_no_specialists_stays_unassigned(self):
+        Profile.objects.filter(user__in=[self.it1, self.it2]).update(role=Profile.Role.EMPLOYEE)
+        self.create()
+        self.assertIsNone(Ticket.objects.latest("id").assigned_to)

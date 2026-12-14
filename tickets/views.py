@@ -150,7 +150,14 @@ def ticket_create(request):
     form = TicketForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         ticket = services.create_ticket(form, request.user)
-        messages.success(request, f"Өтінім {ticket.number} тіркелді. IT бөлімі жақын арада қарайды.")
+        if ticket.assigned_to:
+            messages.success(
+                request,
+                f"Өтінім {ticket.number} тіркелді және маманға тағайындалды: "
+                f"{services.display(ticket.assigned_to)}.",
+            )
+        else:
+            messages.success(request, f"Өтінім {ticket.number} тіркелді. IT бөлімі жақын арада қарайды.")
         return redirect(ticket)
     return render(request, "tickets/ticket_form.html", {"form": form, "title": "Жаңа өтінім"})
 
